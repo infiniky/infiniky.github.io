@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module adoption health · Nikhila C</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#111318,#eceef5);--ink2:light-dark(#555b6b,#9aa1b5);
+--zone:light-dark(#eef2ff,#121831);--line:light-dark(#d9def0,#262e4d);--co:light-dark(#1240e0,#5b7cff);--co2:light-dark(#9db0f5,#2f4290);
+--strip:#1240e0;--good:#0aac23;--warn:#e6a100;--crit:#dc3c3d;--good-t:light-dark(#067a18,#3fd35a);--warn-t:light-dark(#8a5d00,#fbb315);--crit-t:light-dark(#b42323,#ff7a7a)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.08;margin:0}
+h1{font-size:clamp(28px,4.2vw,48px);max-width:22ch}
+h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:6px}
+h3{font-size:18px}
+p{margin:0}
+a{color:var(--co)}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.strip{background:var(--strip);color:#fff;padding-block:14px}
+.strip .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between;align-items:baseline;font-size:14px}
+.strip b{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:16px}
+.strip a{color:#fff}
+.lede{color:var(--ink2);max-width:68ch;margin-top:14px}
+.note{font-size:13px;color:var(--ink2)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:28px}
+.kpi{background:var(--bg);padding:16px 18px}
+.kpi .v{font-family:"Space Grotesk",sans-serif;font-size:clamp(28px,3vw,38px);font-weight:600;line-height:1.1}
+.kpi .l{font-size:14px;color:var(--ink2)}
+.zone{background:var(--zone)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:980px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--bg);border:1px solid var(--line);padding:18px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.chip{font:inherit;font-size:14px;min-height:40px;padding:6px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:999px}
+.chip[aria-pressed=true]{background:var(--co);border-color:var(--co);color:#fff}
+select,button.btn{font:inherit;font-size:16px;min-height:44px;padding:6px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px}
+button.btn{cursor:pointer}
+:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+.mx{width:100%;border-collapse:collapse;font-size:14px}
+.mx th{font-weight:500;color:var(--ink2);font-size:12.5px;padding:4px 2px;text-align:center;white-space:nowrap}
+.mx th.vt{height:92px;vertical-align:bottom}
+.mx th.vt span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg)}
+.mx td{padding:3px 2px;border-top:1px solid var(--line);text-align:center}
+.mx td.n{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;padding-left:6px}
+.mx tr.row{cursor:pointer}
+.mx tr.row:hover td,.mx tr.sel td{background:var(--zone)}
+.mx tr.sel td.n{box-shadow:inset 3px 0 0 var(--co)}
+.c{display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:middle}
+.c.L{background:var(--co)}
+.c.P{background:repeating-linear-gradient(135deg,var(--co) 0 3px,var(--co2) 3px 6px)}
+.c.N{border:2px solid var(--crit)}
+.c.X{width:5px;height:5px;border-radius:50%;background:var(--line)}
+.rag{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;white-space:nowrap}
+.rag i{display:inline-block;width:11px;height:11px}
+.rag.G{color:var(--good-t)}.rag.G i{background:var(--good);border-radius:50%}
+.rag.A{color:var(--warn-t)}.rag.A i{background:var(--warn);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.rag.R{color:var(--crit-t)}.rag.R i{background:var(--crit)}
+.sc{font-family:"Space Grotesk",sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin-top:12px;align-items:center}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.scroll{overflow-x:auto}
+.dhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline}
+.big{font-family:"Space Grotesk",sans-serif;font-size:44px;font-weight:600;line-height:1}
+.meta{font-size:14px;color:var(--ink2);margin-top:4px}
+.bars{display:grid;gap:8px;margin-top:14px}
+.br{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px}
+.br .t{height:12px;background:var(--zone);border-radius:0 4px 4px 0;position:relative;overflow:hidden}
+.br .t b{position:absolute;inset:0 auto 0 0;background:var(--co);border-radius:0 4px 4px 0}
+.br .t s{position:absolute;inset:0 auto 0 0;border-right:2px solid var(--ink2);text-decoration:none}
+.br .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.sig{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:16px}
+.sig div{background:var(--zone);padding:10px 12px}
+.sig .v{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:20px}
+.sig .l{font-size:12.5px;color:var(--ink2)}
+.bad{color:var(--crit-t)}
+.spark{width:100%;height:90px;display:block;margin-top:6px}
+.plan{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.plan li{border-left:3px solid var(--co);padding:4px 0 4px 12px}
+.plan li b{display:block}
+.plan li small{display:block;color:var(--ink2);font-size:13px;margin-top:2px}
+.plan li.p1{border-color:var(--crit)}
+.mbars{display:grid;gap:10px;margin-top:16px}
+.mb{display:grid;grid-template-columns:8em minmax(0,1fr) 7.5em;gap:12px;align-items:center;font-size:14px}
+.mb .t{display:flex;height:18px;background:var(--zone);gap:2px}
+.mb .t b{background:var(--co);border-radius:0 0 0 0}
+.mb .t i{background:repeating-linear-gradient(135deg,var(--co) 0 3px,var(--co2) 3px 6px)}
+.mb .t u{background:transparent;box-shadow:inset 0 0 0 2px var(--crit);border-radius:0 4px 4px 0}
+.mb .v{color:var(--ink2);font-variant-numeric:tabular-nums}
+.plays{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:18px}
+.play{background:var(--bg);border:1px solid var(--line);padding:16px}
+.play .n{font-family:"Space Grotesk",sans-serif;font-size:32px;font-weight:600;color:var(--co);line-height:1}
+.play p{font-size:14.5px;margin-top:8px}
+.play .who{font-size:13px;color:var(--ink2);margin-top:10px}
+.wts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 28px;margin-top:16px}
+.wt label{display:flex;justify-content:space-between;font-size:14.5px;font-weight:500}
+.wt input{width:100%;accent-color:var(--co);height:32px}
+.wt small{display:block;color:var(--ink2);font-size:13px;line-height:1.4}
+table.def{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+table.def th,table.def td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+pre{overflow-x:auto;background:var(--zone);padding:12px;font-size:12.5px;max-height:320px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+footer{font-size:13.5px;color:var(--ink2);border-top:1px solid var(--line)}
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;max-width:260px;display:none;line-height:1.35}
+@media(max-width:600px){.mx th.vt{height:80px}.c{width:14px;height:14px}.mx td.n{max-width:120px}.br{grid-template-columns:7.5em minmax(0,1fr) 3.6em}.mb{grid-template-columns:6.5em minmax(0,1fr) 6em}}
+@media(prefers-reduced-motion:no-preference){.br .t b,.mb .t>*{transition:width .3s}}
+</style>
+</head>
+<body>
+<div class="strip band"><div class="wrap"><b><a href="index.html" style="text-decoration:none">← Portfolio</a> · Module adoption health dashboard</b><span>Customer Success portfolio project by Nikhila C · data as of 15 Dec 2026</span></div></div>
+
+<header class="band"><div class="wrap">
+<h1 id="headline">Loading…</h1>
+<p class="lede">A health view of a fictional book of 20 Keka customers. Each account is scored on how many of the modules it bought are live, how many employees use self-service, how fast managers approve requests, whether payroll ran on time, and its support load. Red and amber accounts get a 30-day adoption plan.</p>
+<div class="kpis" id="kpis"></div>
+<p class="note" style="margin-top:8px">Fictional accounts and synthetic data. ARR uses assumed per-employee pricing for illustration.</p>
+</div></header>
+
+<section class="band zone" id="book"><div class="wrap grid2">
+<div class="panel">
+<h2>Every account, every module</h2>
+<p class="note">Sorted by health score. Select an account to see why it scored that way and what to do next.</p>
+<div class="controls" role="group" aria-label="Filter by health">
+<button class="chip" id="f-all" aria-pressed="true" data-r="all">All</button>
+<button class="chip" id="f-R" aria-pressed="false" data-r="R">Red</button>
+<button class="chip" id="f-A" aria-pressed="false" data-r="A">Amber</button>
+<button class="chip" id="f-G" aria-pressed="false" data-r="G">Green</button>
+<select id="tier" aria-label="Plan tier"><option value="all">All plans</option><option>Foundation</option><option>Strength</option><option>Growth</option></select>
+</div>
+<div class="scroll"><table class="mx" id="mx"></table></div>
+<div class="legend"><span><i class="c L"></i>Live</span><span><i class="c P"></i>Partly rolled out</span><span><i class="c N"></i>Bought, not started</span><span><i class="c X"></i>Not bought</span></div>
+</div>
+<div class="panel" id="detail" aria-live="polite"></div>
+</div></section>
+
+<section class="band" id="modules"><div class="wrap">
+<h2 id="mhead">Adoption by module</h2>
+<p class="note">Of the accounts that bought each module, the share where it is live, partly rolled out or not started.</p>
+<div class="mbars" id="mbars"></div>
+<div class="legend"><span><i class="c L"></i>Live</span><span><i class="c P"></i>Partly rolled out</span><span><i class="c N"></i>Not started</span></div>
+</div></section>
+
+<section class="band zone" id="plays-sec"><div class="wrap">
+<h2>Adoption plays across the book</h2>
+<p class="note">Each play is triggered by a signal rule. The count is the number of red or amber accounts that need it this month.</p>
+<div class="plays" id="plays"></div>
+</div></section>
+
+<section class="band" id="model"><div class="wrap">
+<h2>How the health score works</h2>
+<p class="lede" style="margin-top:6px">Six signals, each scaled from 0 to 1, are weighted into a score out of 100. A change of HR admin (the customer's day-to-day champion) takes 12 points off. Green is 75 and above, amber 55 to 74, red below 55. Move the weights to see how the book re-ranks.</p>
+<div class="wts" id="wts"></div>
+<p style="margin-top:14px"><button class="btn" id="reset">Reset weights</button> <span class="note" id="wsum"></span></p>
+<div class="scroll"><table class="def">
+<thead><tr><th>Signal</th><th>Scores 0 at</th><th>Scores 1 at</th><th>Why it matters</th></tr></thead>
+<tbody>
+<tr><td>Module breadth</td><td>No bought module live</td><td>Every bought module live</td><td>Shelfware is the first churn signal and the clearest expansion blocker</td></tr>
+<tr><td>Self-service use</td><td>20% of employees active monthly</td><td>80%</td><td>If employees use the app, HR stops being the bottleneck and the product becomes hard to remove</td></tr>
+<tr><td>Approvals in 48h</td><td>50% of leave and attendance requests</td><td>95%</td><td>Stuck approvals create payroll disputes and erode manager buy-in</td></tr>
+<tr><td>Payroll reliability</td><td>3 of last 6 runs on time</td><td>6 of 6, no errors</td><td>Payroll is the moment of truth for a finance buyer; each error costs 0.1</td></tr>
+<tr><td>Support load</td><td>3 or more P1 tickets, CSAT 3.0</td><td>No open tickets, CSAT 4.8</td><td>Open P1s and low CSAT predict escalations at renewal</td></tr>
+<tr><td>Momentum</td><td>Self-service down 20 points in 90 days</td><td>Up 5 points</td><td>Direction matters as much as level</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band zone" id="data"><div class="wrap">
+<h2>The data</h2>
+<p class="lede" style="margin-top:6px">Twenty fictional accounts, generated for this project. Module codes: L live, P partly rolled out, N bought but not started, a dash for not bought.</p>
+<details style="margin-top:10px"><summary>Show the dataset as CSV</summary>
+<p><button class="btn" id="copy">Copy CSV</button> <span class="note" id="copied"></span></p>
+<pre id="csv"></pre>
+</details>
+</div></section>
+
+<footer class="band"><div class="wrap">
+Independent learning project by Nikhila C, built to show how I would monitor adoption and plan interventions as a Customer Success Manager. All companies, people and numbers are fictional. Not affiliated with or endorsed by Keka; module names follow Keka's public product pages.
+</div></footer>
+<div id="tip" role="tooltip"></div>
+
+<script>
+{
+const D = [{"id":"A01","name":"Ridgeway Infotech","industry":"IT services","city":"Hyderabad","employees":640,"tier":"Strength","addons":[],"months_live":26,"renewal":"2027-03-31","arr":1036800,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"L","exp":"L","help":"L","eng":"N","perf":"-","okr":"-","wf":"-","hire":"-","psa":"-"},"ess":78,"ess_series":[74,75,73,75,76,78],"approvals":93,"payroll_on_time":6,"payroll_errors":0,"p1":0,"p2":1,"csat":4.6,"champion_left":false,"ess_trend":4},{"id":"A02","name":"Sahyadri Auto Components","industry":"Manufacturing","city":"Pune","employees":1850,"tier":"Growth","addons":[],"months_live":14,"renewal":"2027-02-28","arr":3885000,"modules":{"core":"L","att":"P","leave":"L","pay":"L","onb":"L","exp":"L","help":"L","eng":"N","perf":"P","okr":"N","wf":"N","hire":"-","psa":"-"},"ess":31,"ess_series":[40,39,37,37,31,31],"approvals":58,"payroll_on_time":4,"payroll_errors":3,"p1":1,"p2":4,"csat":3.1,"champion_left":false,"ess_trend":-9},{"id":"A03","name":"Lotus Care Hospitals","industry":"Healthcare","city":"Chennai","employees":1200,"tier":"Strength","addons":[],"months_live":19,"renewal":"2027-06-30","arr":1944000,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"L","exp":"L","help":"N","eng":"P","perf":"-","okr":"-","wf":"-","hire":"-","psa":"-"},"ess":52,"ess_series":[55,54,51,52,53,52],"approvals":71,"payroll_on_time":6,"payroll_errors":1,"p1":0,"p2":3,"csat":3.9,"champion_left":false,"ess_trend":-3},{"id":"A04","name":"Brightpath Learning","industry":"EdTech","city":"Bengaluru","employees":320,"tier":"Growth","addons":[],"months_live":22,"renewal":"2027-01-31","arr":672000,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"L","exp":"L","help":"L","eng":"L","perf":"N","okr":"P","wf":"N","hire":"-","psa":"-"},"ess":44,"ess_series":[68,61,57,54,49,44],"approvals":69,"payroll_on_time":6,"payroll_errors":0,"p1":0,"p2":2,"csat":3.6,"champion_left":true,"ess_trend":-24},{"id":"A05","name":"Kaveri Foods","industry":"FMCG","city":"Mysuru","employees":900,"tier":"Foundation","addons":[],"months_live":31,"renewal":"2027-08-31","arr":1026000,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"-","exp":"-","help":"-","eng":"-","perf":"-","okr":"-","wf":"-","hire":"-","psa":"-"},"ess":38,"ess_series":[43,41,41,42,37,38],"approvals":80,"payroll_on_time":6,"payroll_errors":1,"p1":0,"p2":1,"csat":4.1,"champion_left":false,"ess_trend":-5},{"id":"A06","name":"Nimbus Cloudworks","industry":"SaaS","city":"Bengaluru","employees":210,"tier":"Growth","addons":["hire"],"months_live":18,"renewal":"2027-05-31","arr":681000,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"L","exp":"L","help":"L","eng":"L","perf":"L","okr":"P","wf":"L","hire":"L","psa":"-"},"ess":86,"ess_series":[83,85,85,84,84,86],"approvals":95,"payroll_on_time":6,"payroll_errors":0,"p1":0,"p2":0,"csat":4.8,"champion_left":false,"ess_trend":3},{"id":"A07","name":"Coastline Logistics","industry":"Logistics","city":"Visakhapatnam","employees":760,"tier":"Strength","addons":[],"months_live":9,"renewal":"2027-03-15","arr":1231200,"modules":{"core":"L","att":"P","leave":"L","pay":"L","onb":"P","exp":"N","help":"L","eng":"N","perf":"-","okr":"-","wf":"-","hire":"-","psa":"-"},"ess":41,"ess_series":[53,53,47,44,41,41],"approvals":66,"payroll_on_time":5,"payroll_errors":2,"p1":2,"p2":5,"csat":2.9,"champion_left":false,"ess_trend":-12},{"id":"A08","name":"Meridian Fintech","industry":"Financial services","city":"Mumbai","employees":450,"tier":"Growth","addons":[],"months_live":28,"renewal":"2027-09-30","arr":945000,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"L","exp":"L","help":"L","eng":"L","perf":"L","okr":"L","wf":"N","hire":"-","psa":"-"},"ess":81,"ess_series":[79,81,80,82,82,81],"approvals":91,"payroll_on_time":6,"payroll_errors":0,"p1":0,"p2":1,"csat":4.5,"champion_left":false,"ess_trend":2},{"id":"A09","name":"Banyan Retail","industry":"Retail","city":"Delhi NCR","employees":1400,"tier":"Strength","addons":[],"months_live":16,"renewal":"2027-04-30","arr":2268000,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"P","exp":"N","help":"N","eng":"L","perf":"-","okr":"-","wf":"-","hire":"-","psa":"-"},"ess":57,"ess_series":[59,59,61,57,58,57],"approvals":77,"payroll_on_time":6,"payroll_errors":1,"p1":0,"p2":2,"csat":4.0,"champion_left":false,"ess_trend":-2},{"id":"A10","name":"Quartz Analytics","industry":"IT services","city":"Hyderabad","employees":380,"tier":"Growth","addons":["psa"],"months_live":24,"renewal":"2027-07-31","arr":1071600,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"L","exp":"L","help":"L","eng":"L","perf":"L","okr":"L","wf":"L","hire":"-","psa":"P"},"ess":83,"ess_series":[78,81,81,83,82,83],"approvals":92,"payroll_on_time":6,"payroll_errors":0,"p1":0,"p2":1,"csat":4.6,"champion_left":false,"ess_trend":5},{"id":"A11","name":"Deccan Build Infra","industry":"Construction","city":"Hyderabad","employees":1100,"tier":"Foundation","addons":[],"months_live":11,"renewal":"2027-02-15","arr":1254000,"modules":{"core":"L","att":"P","leave":"L","pay":"L","onb":"-","exp":"-","help":"-","eng":"-","perf":"-","okr":"-","wf":"-","hire":"-","psa":"-"},"ess":24,"ess_series":[38,36,30,28,26,24],"approvals":62,"payroll_on_time":4,"payroll_errors":2,"p1":1,"p2":6,"csat":2.7,"champion_left":false,"ess_trend":-14},{"id":"A12","name":"Aurora Pharma Labs","industry":"Pharma","city":"Ahmedabad","employees":980,"tier":"Growth","addons":[],"months_live":20,"renewal":"2027-10-31","arr":2058000,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"L","exp":"L","help":"L","eng":"L","perf":"P","okr":"N","wf":"L","hire":"-","psa":"-"},"ess":66,"ess_series":[67,65,65,64,65,66],"approvals":84,"payroll_on_time":6,"payroll_errors":0,"p1":0,"p2":2,"csat":4.2,"champion_left":false,"ess_trend":-1},{"id":"A13","name":"Pixelcraft Studios","industry":"Media","city":"Mumbai","employees":140,"tier":"Strength","addons":[],"months_live":15,"renewal":"2027-06-15","arr":226800,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"L","exp":"L","help":"L","eng":"L","perf":"-","okr":"-","wf":"-","hire":"-","psa":"-"},"ess":88,"ess_series":[82,84,84,85,85,88],"approvals":96,"payroll_on_time":6,"payroll_errors":0,"p1":0,"p2":0,"csat":4.7,"champion_left":false,"ess_trend":6},{"id":"A14","name":"Greenfield Agritech","industry":"Agritech","city":"Indore","employees":260,"tier":"Strength","addons":[],"months_live":12,"renewal":"2027-05-15","arr":421200,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"L","exp":"P","help":"L","eng":"N","perf":"-","okr":"-","wf":"-","hire":"-","psa":"-"},"ess":59,"ess_series":[63,61,64,61,60,59],"approvals":79,"payroll_on_time":6,"payroll_errors":0,"p1":0,"p2":2,"csat":4.1,"champion_left":false,"ess_trend":-4},{"id":"A15","name":"Vertex Consulting Partners","industry":"Professional services","city":"Gurugram","employees":520,"tier":"Growth","addons":["psa"],"months_live":17,"renewal":"2027-04-15","arr":1466400,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"L","exp":"L","help":"L","eng":"L","perf":"L","okr":"P","wf":"L","hire":"-","psa":"N"},"ess":72,"ess_series":[78,75,77,73,73,72],"approvals":86,"payroll_on_time":6,"payroll_errors":0,"p1":0,"p2":3,"csat":3.9,"champion_left":false,"ess_trend":-6},{"id":"A16","name":"Harbor Hospitality Group","industry":"Hospitality","city":"Goa","employees":680,"tier":"Foundation","addons":[],"months_live":8,"renewal":"2027-01-15","arr":775200,"modules":{"core":"L","att":"P","leave":"L","pay":"L","onb":"-","exp":"-","help":"-","eng":"-","perf":"-","okr":"-","wf":"-","hire":"-","psa":"-"},"ess":33,"ess_series":[44,44,40,38,36,33],"approvals":64,"payroll_on_time":5,"payroll_errors":1,"p1":0,"p2":4,"csat":3.3,"champion_left":true,"ess_trend":-11},{"id":"A17","name":"Tarangi Precision Components","industry":"Auto components","city":"Hyderabad (Medchal plant)","employees":640,"tier":"Strength","addons":[],"months_live":27,"renewal":"2027-11-30","arr":1036800,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"L","exp":"L","help":"N","eng":"P","perf":"-","okr":"-","wf":"-","hire":"-","psa":"-"},"ess":48,"ess_series":[50,51,51,47,46,48],"approvals":74,"payroll_on_time":6,"payroll_errors":1,"p1":0,"p2":3,"csat":3.8,"champion_left":false,"ess_trend":-2},{"id":"A18","name":"Sparkline Payments","industry":"Fintech","city":"Bengaluru","employees":300,"tier":"Growth","addons":["hire"],"months_live":21,"renewal":"2027-08-15","arr":870000,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"L","exp":"L","help":"L","eng":"L","perf":"L","okr":"L","wf":"L","hire":"L","psa":"-"},"ess":84,"ess_series":[82,81,82,82,86,84],"approvals":94,"payroll_on_time":6,"payroll_errors":0,"p1":0,"p2":1,"csat":4.7,"champion_left":false,"ess_trend":2},{"id":"A19","name":"Orbit Telecom Services","industry":"BPO","city":"Kolkata","employees":1600,"tier":"Strength","addons":[],"months_live":23,"renewal":"2027-03-01","arr":2592000,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"P","exp":"N","help":"L","eng":"N","perf":"-","okr":"-","wf":"-","hire":"-","psa":"-"},"ess":62,"ess_series":[70,70,66,66,63,62],"approvals":72,"payroll_on_time":6,"payroll_errors":1,"p1":0,"p2":4,"csat":3.6,"champion_left":false,"ess_trend":-8},{"id":"A20","name":"Tranquil Wellness","industry":"Healthcare clinics","city":"Hyderabad","employees":230,"tier":"Foundation","addons":[],"months_live":13,"renewal":"2027-07-15","arr":262200,"modules":{"core":"L","att":"L","leave":"L","pay":"L","onb":"-","exp":"-","help":"-","eng":"-","perf":"-","okr":"-","wf":"-","hire":"-","psa":"-"},"ess":79,"ess_series":[76,79,77,77,77,79],"approvals":90,"payroll_on_time":6,"payroll_errors":0,"p1":0,"p2":0,"csat":4.6,"champion_left":false,"ess_trend":3}];
+const MOD = [["core","Core HR"],["att","Attendance"],["leave","Leave"],["pay","Payroll"],["onb","Onboarding"],["exp","Expenses"],["help","Helpdesk"],["eng","Engagement"],["perf","Performance"],["okr","OKRs"],["wf","Workflows"],["hire","Hiring"],["psa","PSA"]];
+const CSV = "id,account,industry,city,employees,tier,addons,months_live,renewal,arr_inr,ess_active_pct,approvals_48h_pct,payroll_on_time_of_6,payroll_errors_qtr,p1_tickets,p2_tickets,csat,champion_left,ess_change_90d_pp," + MOD.map(m=>"mod_"+m[0]).join(",") + ",ess_Jul,ess_Aug,ess_Sep,ess_Oct,ess_Nov,ess_Dec\n" + D.map(a=>[a.id,a.name,a.industry,'"'+a.city+'"',a.employees,a.tier,a.addons.join(" "),a.months_live,a.renewal,a.arr,a.ess,a.approvals,a.payroll_on_time,a.payroll_errors,a.p1,a.p2,a.csat.toFixed(1),a.champion_left?"True":"False",a.ess_trend,...MOD.map(m=>a.modules[m[0]]),...a.ess_series].join(",")).join("\n") + "\n";
+const MN = Object.fromEntries(MOD);
+const ST = {L:"Live",P:"Partly rolled out",N:"Bought, not started","-":"Not bought"};
+const SIG = [["breadth","Module breadth",25,"Share of bought modules live (partial counts half)"],["ess","Self-service use",20,"Monthly active employees on self-service"],["appr","Approvals in 48h",15,"Leave and attendance requests approved within 48 hours"],["pay","Payroll reliability",20,"On-time payroll runs in the last 6, less errors"],["sup","Support load",10,"Open P1/P2 tickets and CSAT"],["mom","Momentum",10,"90-day change in self-service use"]];
+const DEF = Object.fromEntries(SIG.map(s=>[s[0],s[2]]));
+const BLUE = new Set(["Auto components","Manufacturing","Construction","Logistics","Hospitality","Healthcare","FMCG","BPO","Healthcare clinics"]);
+const TODAY = new Date(2026,11,15);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cl = x => Math.min(Math.max(x,0),1);
+const lakh = n => "₹" + (n/1e5).toFixed(1) + " L";
+const $ = id => document.getElementById(id);
+const fmtDate = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}); };
+const daysTo = s => { const [y,m,d]=s.split("-").map(Number); return Math.round((new Date(y,m-1,d)-TODAY)/864e5); };
+let W = {...DEF}, rf = "all", tf = "all", sel = null;
+
+function parts(a){
+  const b = Object.values(a.modules).filter(v=>v!=="-");
+  return {
+    breadth: b.reduce((s,v)=>s+(v==="L"?1:v==="P"?.5:0),0)/b.length,
+    ess: cl((a.ess-20)/60), appr: cl((a.approvals-50)/45),
+    pay: cl((a.payroll_on_time-3)/3 - .1*a.payroll_errors),
+    sup: .5*(1-cl((3*a.p1+a.p2)/8)) + .5*cl((a.csat-3)/1.8),
+    mom: cl((a.ess_trend+20)/25)
+  };
+}
+function score(a){
+  const p = parts(a), tot = Object.values(W).reduce((s,v)=>s+v,0) || 1;
+  const contrib = {}; let s = 0;
+  for (const k in p){ contrib[k] = 100*p[k]*W[k]/tot; s += contrib[k]; }
+  if (a.champion_left) s -= 12;
+  s = Math.round(Math.max(s,0));
+  return {s, rag: s>=75?"G":s>=55?"A":"R", p, contrib, tot};
+}
+const RAGN = {G:"Green",A:"Amber",R:"Red"};
+const ragHTML = r => `<span class="rag ${r}"><i aria-hidden="true"></i>${RAGN[r]}</span>`;
+
+function plays(a, h){
+  const out = [], mods = a.modules;
+  const ns = Object.keys(mods).filter(k=>mods[k]==="N").map(k=>MN[k]);
+  const ps = Object.keys(mods).filter(k=>mods[k]==="P").map(k=>MN[k]);
+  if (a.payroll_on_time<6 || a.payroll_errors>=2) out.push({k:"pay",pr:1,t:"Payroll hypercare",d:`${6-a.payroll_on_time} late run${6-a.payroll_on_time===1?"":"s"} and ${a.payroll_errors} error${a.payroll_errors===1?"":"s"} this quarter. Review the last run with the payroll admin, agree a pre-payroll checklist and cut-off dates, and bring Keka payroll support onto the next run.`,m:"Two on-time, error-free runs in a row"});
+  if (a.p1>0 || a.p2>=4) out.push({k:"sup",pr:1,t:"Ticket triage call",d:`${a.p1} P1 and ${a.p2} P2 tickets open. Hold a weekly 30-minute triage, escalate aged tickets to support leads with full context, and send the customer a written status after each call.`,m:"No open P1s, P2 backlog under 2"});
+  if (a.champion_left) out.push({k:"champ",pr:1,t:"Re-onboard the new HR admin",d:"The customer's main Keka admin has left. Run a refresher on setup and monthly payroll, re-map stakeholders, and book a check-in with the executive sponsor before renewal talk starts.",m:"New admin trained, sponsor meeting held"});
+  if (a.approvals<75) out.push({k:"appr",pr:2,t:"Manager approval clinic",d:`Only ${a.approvals}% of requests are approved within 48 hours. Run a 30-minute session for people managers on approving from the mobile app, and help HR set an auto-escalation rule after 48 hours.`,m:"85% of approvals within 48 hours"});
+  if (a.ess<50) out.push({k:"ess",pr:2,t:"Self-service adoption drive",d: BLUE.has(a.industry) ? `${a.ess}% of employees use self-service. For a shift-based workforce: short how-to videos in English, Hindi and Telugu shared over WhatsApp, a help desk at shift change, and payslips available only in the app.` : `${a.ess}% of employees use self-service. Push the mobile app with a launch email from HR, move payslips and leave balances to the app only, and share a two-minute how-to.`,m:"Self-service use up 15 points in 60 days"});
+  if (a.ess_trend<=-10) out.push({k:"mom",pr:2,t:"Usage drop deep-dive",d:`Self-service use fell ${-a.ess_trend} points in 90 days. Check by department and location to find where it dropped, and ask HR what changed (policy, leadership, app issues).`,m:"Root cause found and shared with the customer"});
+  if (ns.length) out.push({k:"launch",pr:3,t:`Launch ${ns.join(", ")}`,d:`Bought but not started. Agree one owner per module, run a 45-minute admin configuration session, pilot with one team for two weeks, then roll out.`,m:"Each module live with its first team"});
+  if (ps.length) out.push({k:"finish",pr:3,t:`Finish rolling out ${ps.join(", ")}`,d:`Configured but used by only part of the company. Find the teams not yet on it, and close the gap with a short refresher and a go-live date.`,m:"Company-wide use"});
+  if (h.rag==="G" && h.s>=85){
+    if (a.tier==="Foundation") out.push({k:"exp",pr:4,t:"Expansion: propose Strength",d:"Healthy and fully live on Foundation. Open a conversation on onboarding, expenses and geo-fenced attendance, framed around HR time saved.",m:"Discovery call booked"});
+    else if (a.tier==="Strength") out.push({k:"exp",pr:4,t:"Expansion: propose Growth",d:"Strong adoption on Strength. Show how performance reviews, OKRs and workflow automation would extend what they already run, at the next QBR.",m:"Growth demo in the next QBR"});
+    else if (!a.addons.includes("psa") && /IT services|Professional services|SaaS/.test(a.industry)) out.push({k:"exp",pr:4,t:"Expansion: introduce PSA",d:"A services business on Growth without PSA. Explore whether timesheets and project billing would replace a separate tool.",m:"Discovery call booked"});
+    if (a.csat>=4.6) out.push({k:"adv",pr:5,t:"Ask for advocacy",d:`CSAT ${a.csat}. Ask the HR lead for a G2 review, a reference call or a short case study.`,m:"One advocacy action agreed"});
+  }
+  return out.sort((x,y)=>x.pr-y.pr);
+}
+
+function rows(){
+  return D.map(a=>({a, h:score(a)})).sort((x,y)=>x.h.s-y.h.s || x.a.name.localeCompare(y.a.name));
+}
+
+function drawHead(R){
+  const red = R.filter(r=>r.h.rag==="R"), amb = R.filter(r=>r.h.rag==="A");
+  const redArr = red.reduce((s,r)=>s+r.a.arr,0), tot = R.reduce((s,r)=>s+r.a.arr,0);
+  const within = red.filter(r=>daysTo(r.a.renewal)<=90).length;
+  $("headline").textContent = red.length
+    ? `${red.length} red account${red.length>1?"s":""} hold ${lakh(redArr)} of ARR, and ${within===red.length?(red.length>1?"all of them renew":"it renews"):within+" renew"} within 90 days`
+    : `No red accounts, ${amb.length} amber to watch`;
+  const bought = R.reduce((s,r)=>s+Object.values(r.a.modules).filter(v=>v!=="-").length,0);
+  const live = R.reduce((s,r)=>s+Object.values(r.a.modules).filter(v=>v==="L").length,0);
+  const emp = R.reduce((s,r)=>s+r.a.employees,0);
+  const ess = R.reduce((s,r)=>s+r.a.ess*r.a.employees,0)/emp;
+  const avg = R.reduce((s,r)=>s+r.h.s,0)/R.length;
+  const ren90 = R.filter(r=>daysTo(r.a.renewal)<=90 && r.h.rag!=="G");
+  const K = [
+    [Math.round(avg), "Average health score, out of 100"],
+    [`${R.filter(r=>r.h.rag==="G").length} / ${amb.length} / ${red.length}`, "Green / amber / red accounts"],
+    [Math.round(100*live/bought)+"%", `Bought modules fully live (${live} of ${bought})`],
+    [Math.round(ess)+"%", `Employees active on self-service (${emp.toLocaleString("en-IN")} employees)`],
+    [Math.round(100*redArr/tot)+"%", `of ${lakh(tot)} ARR sits in red accounts`],
+    [ren90.length, "Amber or red accounts renewing within 90 days"]
+  ];
+  $("kpis").innerHTML = K.map(k=>`<div class="kpi"><div class="v">${esc(k[0])}</div><div class="l">${esc(k[1])}</div></div>`).join("");
+}
+
+function drawMatrix(R){
+  const F = R.filter(r=>(rf==="all"||r.h.rag===rf)&&(tf==="all"||r.a.tier===tf));
+  const head = `<thead><tr><th style="text-align:left;padding-left:6px">Account</th><th>Health</th>${MOD.map(m=>`<th class="vt"><span>${m[1]}</span></th>`).join("")}</tr></thead>`;
+  const body = F.map(r=>{
+    const a=r.a;
+    return `<tr class="row${sel===a.id?" sel":""}" data-id="${a.id}" tabindex="0" aria-label="${esc(a.name)}, ${RAGN[r.h.rag]} ${r.h.s}">
+      <td class="n" title="${esc(a.name)}">${esc(a.name)}</td>
+      <td style="white-space:nowrap"><span class="sc">${r.h.s}</span> <span class="rag ${r.h.rag}"><i aria-hidden="true"></i></span></td>
+      ${MOD.map(m=>{const v=a.modules[m[0]];return `<td><i class="c ${v==="-"?"X":v}" data-tip="${esc(a.name)} · ${m[1]}: ${ST[v]}"></i></td>`}).join("")}
+    </tr>`}).join("");
+  $("mx").innerHTML = head + `<tbody>${body || `<tr><td colspan="15" class="note" style="padding:16px">No accounts match these filters.</td></tr>`}</tbody>`;
+}
+
+function spark(series){
+  return `<svg class="spark" id="spk" role="img" aria-label="Self-service use, last six months: ${series.join(", ")} percent"></svg>`;
+}
+function drawSpark(series){
+  const svg = $("spk"); if(!svg) return;
+  const w = svg.clientWidth || 300, h = 90, pl=38, pr=12, pt=10, pb=20;
+  const M = ["Jul","Aug","Sep","Oct","Nov","Dec"];
+  const x = i => pl + i*(w-pl-pr)/5, y = v => pt + (100-v)*(h-pt-pb)/100;
+  const pts = series.map((v,i)=>`${x(i)},${y(v)}`).join(" ");
+  svg.setAttribute("viewBox",`0 0 ${w} ${h}`);
+  svg.innerHTML = [0,50,100].map(g=>`<line x1="${pl}" x2="${w-pr}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(g)+4}" font-size="11" fill="var(--ink2)" text-anchor="end">${g}%</text>`).join("")
+    + M.map((m,i)=>`<text x="${x(i)}" y="${h-4}" font-size="11" fill="var(--ink2)" text-anchor="middle">${m}</text>`).join("")
+    + `<polyline points="${pts}" fill="none" stroke="var(--co)" stroke-width="2"/>`
+    + series.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--co)" stroke="var(--bg)" stroke-width="2"/><rect x="${x(i)-14}" y="0" width="28" height="${h}" fill="transparent" data-tip="${M[i]} 2026: ${v}% of employees active"/>`).join("");
+}
+
+function drawDetail(R){
+  const r = R.find(r=>r.a.id===sel) || R[0]; sel = r.a.id;
+  const a = r.a, h = r.h, P = plays(a,h);
+  const d = daysTo(a.renewal);
+  const pay = `${a.payroll_on_time}/6`;
+  $("detail").innerHTML = `
+  <div class="dhead"><div><h3 style="font-size:24px">${esc(a.name)}</h3>
+  <p class="meta">${esc(a.industry)} · ${esc(a.city)} · ${a.employees.toLocaleString("en-IN")} employees · ${esc(a.tier)}${a.addons.length?" + "+a.addons.map(x=>MN[x]).join(", "):""}</p>
+  <p class="meta">${lakh(a.arr)} ARR · live ${a.months_live} months · renews ${fmtDate(a.renewal)} <span class="${d<=90&&h.rag!=="G"?"bad":""}">(${d} days)</span></p></div>
+  <div style="text-align:right"><div class="big">${h.s}</div>${ragHTML(h.rag)}</div></div>
+  <div class="bars" aria-label="Score breakdown">
+  ${SIG.map(s=>{const mx=100*W[s[0]]/h.tot, c=h.contrib[s[0]], top=Math.max(...SIG.map(q=>100*W[q[0]]/h.tot))||1;return `<div class="br"><span>${s[1]}</span><span class="t"><s style="width:${100*mx/top}%"></s><b style="width:${100*c/top}%"></b></span><span class="v">${c.toFixed(0)} / ${mx.toFixed(0)}</span></div>`}).join("")}
+  ${a.champion_left?`<div class="br"><span class="bad">Admin change</span><span></span><span class="v bad">−12</span></div>`:""}
+  </div>
+  <div class="sig">
+    <div><div class="v ${a.ess<50?"bad":""}">${a.ess}%</div><div class="l">Self-service use</div></div>
+    <div><div class="v ${a.approvals<75?"bad":""}">${a.approvals}%</div><div class="l">Approved in 48h</div></div>
+    <div><div class="v ${a.payroll_on_time<6||a.payroll_errors>=2?"bad":""}">${pay}</div><div class="l">Payroll runs on time, ${a.payroll_errors} error${a.payroll_errors===1?"":"s"}</div></div>
+    <div><div class="v ${a.p1>0||a.p2>=4?"bad":""}">${a.p1} / ${a.p2}</div><div class="l">Open P1 / P2 tickets</div></div>
+    <div><div class="v ${a.csat<3.8?"bad":""}">${a.csat}</div><div class="l">CSAT, out of 5</div></div>
+  </div>
+  <p class="note" style="margin-top:14px">Self-service use, last six months</p>
+  ${spark(a.ess_series)}
+  <h3 style="margin-top:16px">${h.rag==="G"?"Next moves":"30-day action plan"}</h3>
+  ${P.length?`<ol class="plan">${P.map(p=>`<li class="${p.pr===1?"p1":""}"><b>${esc(p.t)}</b>${esc(p.d)}<small>Success: ${esc(p.m)}</small></li>`).join("")}</ol>`:`<p class="note">Healthy. Keep the monthly check-in and QBR rhythm.</p>`}`;
+  drawSpark(a.ess_series);
+}
+
+function drawModules(R){
+  const res = MOD.map(([k,n])=>{
+    const b = R.filter(r=>r.a.modules[k]!=="-"), L=b.filter(r=>r.a.modules[k]==="L").length, Pn=b.filter(r=>r.a.modules[k]==="P").length, N=b.length-L-Pn;
+    return {k,n,b:b.length,L,P:Pn,N,lr:b.length?L/b.length:0};
+  });
+  const worst = res.filter(x=>x.b>=3).sort((a,b)=>a.lr-b.lr)[0];
+  $("mhead").textContent = `Core HR, leave and payroll are live everywhere; ${worst.n} is live at only ${worst.L} of ${worst.b} buyers`;
+  $("mbars").innerHTML = res.map(x=>`<div class="mb"><span>${x.n}</span><span class="t">
+    ${x.L?`<b style="width:${100*x.L/x.b}%" data-tip="${x.n}: live at ${x.L} of ${x.b} accounts"></b>`:""}
+    ${x.P?`<i style="width:${100*x.P/x.b}%" data-tip="${x.n}: partly rolled out at ${x.P} of ${x.b}"></i>`:""}
+    ${x.N?`<u style="width:${100*x.N/x.b}%" data-tip="${x.n}: not started at ${x.N} of ${x.b}"></u>`:""}
+  </span><span class="v">${x.L} of ${x.b} live</span></div>`).join("");
+}
+
+function drawPlays(R){
+  const at = R.filter(r=>r.h.rag!=="G"), agg = {};
+  const T = {pay:"Payroll hypercare",sup:"Ticket triage call",champ:"Re-onboard the new HR admin",appr:"Manager approval clinic",ess:"Self-service adoption drive",mom:"Usage drop deep-dive",launch:"Launch unused modules",finish:"Finish partial rollouts"};
+  const Dsc = {pay:"Fix the monthly moment of truth before anything else.",sup:"Clear the backlog that will otherwise dominate the renewal call.",champ:"Rebuild the relationship when the day-to-day owner changes.",appr:"Get managers approving from the app so requests stop piling up.",ess:"Move employees onto self-service so HR stops being the help desk.",mom:"Find out where and why usage is falling.",launch:"Turn shelfware into value with an owner, a pilot and a date.",finish:"Close the gap between configured and company-wide."};
+  for (const r of at) for (const p of plays(r.a,r.h)) if (T[p.k]) (agg[p.k] ||= {n:0,arr:0,who:[]}, agg[p.k].n++, agg[p.k].arr+=r.a.arr, agg[p.k].who.push(r.a.name));
+  const ks = Object.keys(agg).sort((x,y)=>agg[y].n-agg[x].n || agg[y].arr-agg[x].arr);
+  $("plays").innerHTML = ks.length ? ks.map(k=>`<div class="play"><div class="n">${agg[k].n}</div><h3 style="margin-top:6px">${T[k]}</h3><p>${Dsc[k]}</p><p class="who">${esc(agg[k].who.join(", "))} · ${lakh(agg[k].arr)} ARR</p></div>`).join("") : `<p class="note">No red or amber accounts under these weights.</p>`;
+}
+
+function drawWeights(){
+  if (!$("w-breadth")) $("wts").innerHTML = SIG.map(s=>`<div class="wt"><label for="w-${s[0]}">${s[1]} <span id="wv-${s[0]}"></span></label><input type="range" id="w-${s[0]}" min="0" max="40" step="1" value="${W[s[0]]}"><small>${s[3]}</small></div>`).join("");
+  const tot = Object.values(W).reduce((s,v)=>s+v,0) || 1;
+  SIG.forEach(s=>{ $("wv-"+s[0]).textContent = Math.round(100*W[s[0]]/tot)+"%"; });
+  $("wsum").textContent = "Weights are rescaled to add up to 100%.";
+}
+
+function all(){ const R = rows(); drawHead(R); drawMatrix(R); drawDetail(R); drawModules(R); drawPlays(R); drawWeights(); }
+
+drawWeights();
+SIG.forEach(s=>$("w-"+s[0]).addEventListener("input",e=>{ W[s[0]] = +e.target.value; all(); }));
+$("reset").addEventListener("click",()=>{ W={...DEF}; SIG.forEach(s=>$("w-"+s[0]).value=W[s[0]]); all(); });
+document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{ rf=b.dataset.r; document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b)); drawMatrix(rows()); }));
+$("tier").addEventListener("change",e=>{ tf=e.target.value; drawMatrix(rows()); });
+const pick = tr => { sel = tr.dataset.id; const R = rows(); drawMatrix(R); drawDetail(R); if (innerWidth<980) $("detail").scrollIntoView({block:"start"}); };
+$("mx").addEventListener("click",e=>{ const tr=e.target.closest("tr.row"); if(tr) pick(tr); });
+$("mx").addEventListener("keydown",e=>{ const tr=e.target.closest("tr.row"); if(tr&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); pick(tr); } });
+$("csv").textContent = CSV;
+$("copy").addEventListener("click",()=>{ navigator.clipboard.writeText(CSV).then(()=>$("copied").textContent="Copied.",()=>$("copied").textContent="Copy was blocked. Select the text below instead."); });
+const tip = $("tip");
+document.addEventListener("pointerover",e=>{ const t=e.target.closest("[data-tip]"); if(!t){tip.style.display="none";return;} tip.textContent=t.dataset.tip; tip.style.display="block"; });
+document.addEventListener("pointermove",e=>{ if(tip.style.display!=="block") return; const r=tip.getBoundingClientRect(); let x=e.clientX+14, y=e.clientY+14; if(x+r.width>innerWidth-8) x=e.clientX-r.width-14; if(y+r.height>innerHeight-8) y=e.clientY-r.height-14; tip.style.left=Math.max(8,x)+"px"; tip.style.top=Math.max(8,y)+"px"; });
+const ro = new ResizeObserver(()=>{ const r=rows().find(r=>r.a.id===sel); if(r) drawSpark(r.a.ess_series); });
+ro.observe($("detail"));
+all();
+}
+</script>
+</body>
+</html>
